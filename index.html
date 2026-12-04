@@ -7,7 +7,20 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Poker Grid</h1>
+    <header id="topbar">
+        <span>Round 1</span>
+        <span>Score 0 / 40</span>
+        <span>Discards ●●●</span>
+    </header>
+
+    <section id="tray">
+        <div id="next-card">
+            <img src="assets/cards/cardDiamonds10.png" alt="Next Card: 10 of Diamonds">
+        </div>
+        <button id="discard-btn">Discard</button>
+        <button id="hands-btn">Hands</button>
+    </section>
+
     <div id="grid">
         <div class="slot"><img src="assets/cards/cardHeartsA.png" alt="Ace of Hearts"></div>
         <div class="slot"></div>
