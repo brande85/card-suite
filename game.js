@@ -40,7 +40,37 @@ function showNextCard() {
     img.alt = `Next card: ${card.rank} of ${card.suit}`;
 }
 
+function showResults() {
+    const scored = scoreGrid(state.grid);
+    document.querySelector("#score").textContent = `Score ${scored.total} / 40`;
+
+    let html = "";
+    scored.results.forEach((r, i) => {
+        const label = i < 5 ? `Row ${i + 1}` : `Col ${i - 4}`;
+        const hand = r.points > 0 ? r.hand : "—";
+        html += `<div>${label}: ${hand} <b>+${r.points}</b></div>`;
+    });
+    document.querySelector("#results").innerHTML = html;
+
+    const again = document.querySelector("#again-btn");
+    again.hidden = false;
+    again.addEventListener("click", () => location.reload());
+}
+
 // ----- Scoring -----
+const HAND_POINTS = {
+    "Royal Flush": 100,
+    "Straight Flush": 75,
+    "Four of a Kind": 50,
+    "Full House": 25,
+    "Flush": 20,
+    "Straight": 15,
+    "Three of a Kind": 10,
+    "Two Pair": 5,
+    "Pair": 2,
+    "Nothing": 0,
+}
+
 function getLines(grid) {
     const lines = [];
     
@@ -91,6 +121,20 @@ function evaluateHand(cards) {
     return "Nothing";
 }
 
+function scoreGrid(grid) {
+    const results = getLines(grid).map(line => {
+        const hand = evaluateHand(line);
+        return { hand: hand, points: HAND_POINTS[hand] };
+    });
+
+    let total = 0;
+    for (const r of results) {
+        total += r.points;
+    }
+
+    return { results: results, total: total };
+}
+
 // Testing Helper
 function makeHand(text) {
     const SUIT_CODES = { H: "Hearts", D: "Diamonds", C: "Clubs", S: "Spades" };
@@ -119,7 +163,7 @@ function placeCard(index) {
     const gridFull = state.grid.every(c => c !== null);
     if (gridFull) {
         document.querySelector("#next-card img").computedStyleMap.visibility = "hidden";
-        console.log("Grid full!")
+        showResults();
     } else {
         showNextCard();
     }

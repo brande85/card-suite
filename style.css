@@ -81,3 +81,26 @@ button {
     width: 100%;
     display: block;
 }
+
+#results {
+    display: grid;
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    gap: 2px 16px;
+    max-width: 420px;
+    margin: 10px auto 0;
+    padding: 0 8px;
+    font-size: 0.8rem;
+}
+
+#again-btn {
+    display: block;
+    margin: 10px auto;
+    background: #f3efe2;
+    color: var(--table);
+    font-weight: 600;
+}
+
+#again-btn[hidden] {
+    display: none;
+}
