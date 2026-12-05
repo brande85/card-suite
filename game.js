@@ -28,8 +28,11 @@ function cardImage(card) {
 
 // ----- Game State -----
 const state = {
-    deck: shuffle(buildDeck()),
-    grid: Array(25).fill(null),
+    deck: [],
+    grid: [],
+    round: 1,
+    bestRound: loadBest(),
+    levels: {},
 };
 
 // ----- Drawing -----
@@ -42,7 +45,8 @@ function showNextCard() {
 
 function showResults() {
     const scored = scoreGrid(state.grid);
-    document.querySelector("#score").textContent = `Score ${scored.total} / 40`;
+    const target = targetFor(state.round);
+    updateTopBar(scored.total);
 
     let html = "";
     scored.results.forEach((r, i) => {
@@ -52,9 +56,35 @@ function showResults() {
     });
     document.querySelector("#results").innerHTML = html;
 
+    const verdict = document.querySelector("#verdict");
     const again = document.querySelector("#again-btn");
     again.hidden = false;
-    again.addEventListener("click", () => location.reload());
+
+    if (scored.total >= target) {
+        if (state.round === FINAL_ROUND) {
+            state.bestRound = FINAL_ROUND;
+            saveBest(FINAL_ROUND);
+            verdict.textContent = `You won the run! All ${FINAL_ROUND} rounds cleared.`;
+            again.textContent = "New run";
+            again.onclick = startRun;
+        } else {
+            const leveled = levelUpHands(scored.results);
+            verdict.textContent = `Round ${state.round} cleared! Leveled up: ${leveled.join(", ")}`;
+            again.textContent = "Next round";
+            again.onclick = () => {
+                state.round++;
+                startRound();
+            }
+        };
+    } else {
+        if (state.round > state.bestRound) {
+            state.bestRound = state.round;
+            saveBest(state.round);
+        }
+        verdict.textContent = `Run over on round ${state.round}. Best: round ${state.bestRound}`;
+        again.textContent = "New Run";
+        again.onclick = startRun;
+    }
 }
 
 // ----- Scoring -----
@@ -70,6 +100,19 @@ const HAND_POINTS = {
     "Pair": 2,
     "Nothing": 0,
 }
+
+const HAND_BUMPS = {
+    "Royal Flush": 25,
+    "Straight Flush": 25,
+    "Four of a Kind": 15,
+    "Full House": 8,
+    "Flush": 5,
+    "Straight": 5,
+    "Three of a Kind": 3,
+    "Two Pair": 2,
+    "Pair": 1,
+    "Nothing": 0,
+};
 
 function getLines(grid) {
     const lines = [];
@@ -121,10 +164,15 @@ function evaluateHand(cards) {
     return "Nothing";
 }
 
+function handPoints(hand) {
+    const level = state.levels[hand] || 0;
+    return HAND_POINTS[hand] + level * HAND_BUMPS[hand];
+}
+
 function scoreGrid(grid) {
     const results = getLines(grid).map(line => {
         const hand = evaluateHand(line);
-        return { hand: hand, points: HAND_POINTS[hand] };
+        return { hand: hand, points: handPoints(hand) };
     });
 
     let total = 0;
@@ -142,6 +190,71 @@ function makeHand(text) {
         rank: code.slice(0, -1),
         suit: SUIT_CODES[code.slice(-1)],
     }))
+}
+
+// ----- Run -----
+const FINAL_ROUND = 5;
+
+function targetFor(round) {
+    return Math.round(40 * 1.35 ** (round - 1))
+}
+
+function loadBest() {
+    try {
+        return Number(localStorage.getItem("pokergrid-best")) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function saveBest(round) {
+    try {
+        localStorage.setItem("pokergrid-best", round);
+    } catch {}
+}
+
+function startRun() {
+    state.round = 1;
+    state.levels = {};
+    startRound();
+}
+
+function startRound() {
+    state.deck = shuffle(buildDeck());
+    state.grid = Array(25).fill(null);
+
+    slots.forEach(slot => {
+        slot.innerHTML = "";
+        slot.classList.remove("filled");
+    });
+
+    document.querySelector("#results").innerHTML = "";
+    document.querySelector("#verdict").textContent = "";
+    document.querySelector("#again-btn").hidden = true;
+    document.querySelector("#next-card img").computedStyleMap.visibility = "visible";
+
+    updateTopBar(0);
+    showNextCard();
+}
+
+function updateTopBar(score) {
+    document.querySelector("#round").textContent = `Round ${state.round} / ${FINAL_ROUND}`;
+    document.querySelector("#score").textContent = `Score ${score} / ${targetFor(state.round)}`;
+}
+
+function levelUpHands(results) {
+    const leveled = [];
+    for (const r of results) {
+        if (r.hand !== "Nothing" && !leveled.includes(r.hand)) {
+            leveled.push(r.hand);
+        }
+    }
+
+    for (const hand of leveled) {
+        state.levels[hand] = (state.levels[hand] || 0) + 1;
+    }
+
+    return leveled;
 }
 
 // ----- Placing cards -----
@@ -173,5 +286,22 @@ slots.forEach((slots, index) => {
     slots.addEventListener("click", () => placeCard(index));
 })
 
-showNextCard();
+// ----- Hands panel -----
+function showHandsPanel() {
+    let html = "";
+    for (const hand in HAND_POINTS) {
+        if (hand === "Nothing") continue;
+        const level = state.levels[hand] || 0;
+        html += `<div>${hand}</div><div>Lv ${level + 1}</div><div>${handPoints(hand)}</div>`
+    }
+    document.querySelector("#hands-panel").innerHTML = html;
+}
+
+document.querySelector("#hands-btn").onclick = () => {
+    const panel = document.querySelector("#hands-panel");
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) showHandsPanel();
+}
+
+startRun();
 console.log(state);

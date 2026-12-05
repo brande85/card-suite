@@ -57,6 +57,24 @@ button {
     border: 1px solid #f3efe2;
 }
 
+#hands-panel {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 4px 14px;
+    width: calc(100% - 16px);
+    max-width: 404px;
+    margin: 0 auto 10px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+#hands-panel[hidden] {
+    display: none;
+}
+
 #grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -103,4 +121,10 @@ button {
 
 #again-btn[hidden] {
     display: none;
+}
+
+#verdict {
+    text-align: center;
+    font-weight: 600;
+    margin: 10px 0 0;
 }
